@@ -1,10 +1,13 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { BucketOptions } from 'simple-token-bucket';
 
 import type { EnqueueOptions, ShortlyOptions } from './index';
 import { BucketOverflowError, Shortly } from './index';
 
 const delay = (n: number) => new Promise(resolve => setTimeout(resolve, n));
-const flushPromises = () => new Promise(jest.requireActual('timers').setImmediate);
+// Captured before vi.useFakeTimers() replaces the global.
+const realSetImmediate = setImmediate;
+const flushPromises = () => new Promise<void>(resolve => realSetImmediate(resolve));
 
 const OPTS = {
   capacity: 10,
@@ -18,20 +21,21 @@ describe('Shortly', () => {
     new Shortly({ ...OPTS, ...bucketOptsOverride }, shopts);
 
   const expectAfter = async (ms: number, promise: Promise<void>) => {
-    const cb = jest.fn();
+    const cb = vi.fn();
     promise.then(cb);
-    expect(promise).resolves.toBeUndefined();
+    const resolved = expect(promise).resolves.toBeUndefined();
     if (ms > 0) {
       await flushPromises();
       expect(cb).toHaveBeenCalledTimes(0);
-      jest.advanceTimersByTime(ms);
+      vi.advanceTimersByTime(ms);
     }
     await flushPromises();
     expect(cb).toHaveBeenCalledTimes(1);
+    await resolved;
   };
 
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
   });
 
   describe('#wait', function () {
@@ -94,7 +98,7 @@ describe('Shortly', () => {
         Promise.race(test.reqs.map(req => wait(req).then(() => req.name))).then(winner => {
           expect(winner).toBe(test.winner ?? test.reqs[0].name);
         });
-        jest.advanceTimersByTime(1000);
+        vi.advanceTimersByTime(1000);
         await flushPromises();
       });
       it('reversed', async () => {
@@ -103,7 +107,7 @@ describe('Shortly', () => {
         Promise.race(reversed.map(req => wait(req).then(() => req.name))).then(winner => {
           expect(winner).toBe(test.winner ?? reversed[0].name);
         });
-        jest.advanceTimersByTime(1000);
+        vi.advanceTimersByTime(1000);
         await flushPromises();
       });
     });
@@ -170,7 +174,7 @@ describe('Shortly', () => {
         ).then(loser => {
           expect(loser).toBe(test.loser ?? test.reqs[test.reqs.length - 1].name);
         });
-        jest.advanceTimersByTime(1000);
+        vi.advanceTimersByTime(1000);
         await flushPromises();
       });
     });

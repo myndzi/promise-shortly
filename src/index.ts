@@ -78,7 +78,7 @@ export class Shortly {
 
     for (let items = this.heap.size(); items > 0; items--) {
       // peek the next item
-      const candidate = this.heap.front();
+      const candidate = this.heap.front()!;
       // see if we can consume it
       const timeToWait = this.bucket.take(candidate.tokens);
       if (timeToWait > 0) {
@@ -88,7 +88,7 @@ export class Shortly {
       }
 
       // actually dequeue the pending promise and resolve it
-      this.heap.dequeue().resolve();
+      this.heap.dequeue()!.resolve();
     }
   }
 
@@ -103,7 +103,7 @@ export class Shortly {
     // check limit
     if (this.heap.size() > this.limit) {
       // datastructures-js lets us peek the back but not remove it directly, unfortunately
-      const back = this.heap.back();
+      const back = this.heap.back()!;
       this.heap.remove(v => v === back);
       back.reject(new BucketOverflowError('Queue is full'));
     }
